@@ -8,7 +8,7 @@ import Testing
 @testable import SPFKVideo
 
 /// What a batch of re-encodes keeps per file, at the width Convert Files runs them.
-@Suite(.tags(.slow, .conversion))
+@Suite(.tags(.slow, .conversion, .exclusive))
 struct VideoFormatConverterMemoryTests {
     @Test func reEncodingHoldsNoMemoryPerFile() async throws {
         let folder = FileManager.default.temporaryDirectory

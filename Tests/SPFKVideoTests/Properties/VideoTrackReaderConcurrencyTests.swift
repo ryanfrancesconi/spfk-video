@@ -11,7 +11,7 @@ import Testing
 /// blocks the thread it runs on leaves nothing to run the rest, and the whole process stops.
 @Suite(.serialized)
 final class VideoTrackReaderConcurrencyTests {
-    @Test func timecodeReadsFillingThePoolAllFinish() async throws {
+    @Test(.tags(.exclusive)) func timecodeReadsFillingThePoolAllFinish() async throws {
         let url = TestBundleResources.shared.sample_timecode_offset_mov
         let width = ProcessInfo.processInfo.activeProcessorCount
         let watchdog = DeadlockWatchdog(seconds: 30, message: "\(width) concurrent timecode reads never finished")
