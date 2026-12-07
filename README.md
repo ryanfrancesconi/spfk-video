@@ -21,6 +21,14 @@ UI and no audio or image library dependency.
 - MXF and professional codecs after `ProVideoFormats.register()`, where Apple's Pro Video Formats
   package is installed
 
+## Concurrency
+
+Swift 6 language mode with strict concurrency checking. Playback control (`VideoTransport` and its
+seek helpers) is `@MainActor`; the frame cache and `VideoEditRenderer` are actors, and properties
+and options are Sendable values. Cancelling the calling task stops an export, and no progress is
+reported after it returns. Reading a start timecode blocks on an `AVAssetReader`, so it runs on a
+thread of its own through `BlockingCallAdmission` rather than on the cooperative pool.
+
 ## Notes
 
 - Cached frames are keyed by file and time, with no freshness check. Delete a file's cached frames
