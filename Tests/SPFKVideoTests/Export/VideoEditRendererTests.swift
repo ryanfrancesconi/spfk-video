@@ -312,13 +312,10 @@ final class VideoEditRendererTests {
         #expect(abs(duration - 3.0) < 0.1)
     }
 
-    // MARK: - Export paths
+    // MARK: - Trim with audio
 
-    /// Both export paths must produce the same result. `#available(macOS 15, *)` is true on every
-    /// current development and CI machine, so without forcing it the pre-15 branch - the one
-    /// macOS 13/14 users actually run - would never execute anywhere before shipping.
-    @Test(arguments: [false, true], Self.assetPaths)
-    func bothExportPathsProduceTheSameTrim(usesLegacyExportPath: Bool, orientation: OrientationEdit) async throws {
+    @Test(arguments: Self.assetPaths)
+    func aTrimKeepsOneVideoAndOneAudioTrack(orientation: OrientationEdit) async throws {
         let source = try await Self.videoWithAudio(duration: 8)
         defer { try? FileManager.default.removeItem(at: source) }
 
@@ -333,7 +330,6 @@ final class VideoEditRendererTests {
             orientation: orientation,
             outputURL: output
         )
-        await renderer.setUsesLegacyExportPath(usesLegacyExportPath)
         try await renderer.render()
 
         let asset = AVURLAsset(url: output)
@@ -341,31 +337,6 @@ final class VideoEditRendererTests {
         #expect(abs(duration - 3.0) < 0.05, "expected ~3s, got \(duration)s")
         #expect(try await asset.loadTracks(withMediaType: .video).count == 1)
         #expect(try await asset.loadTracks(withMediaType: .audio).count == 1)
-    }
-
-    /// The legacy path must report a refusal the same way the modern one does, rather than
-    /// leaving a partial file behind.
-    @Test(arguments: Self.assetPaths)
-    func legacyExportPathStillRefusesAnUnwritableContainer(orientation: OrientationEdit) async throws {
-        let source = try await VideoTestFixture.makeTestVideo(duration: 4)
-        defer { try? FileManager.default.removeItem(at: source) }
-
-        let output = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension("ts")
-
-        let renderer = VideoEditRenderer(
-            sourceURL: source,
-            trim: TrimDescription(inPoint: 1, outPoint: 2),
-            orientation: orientation,
-            outputURL: output
-        )
-        await renderer.setUsesLegacyExportPath(true)
-
-        await #expect(throws: VideoEditError.self) {
-            try await renderer.render()
-        }
-        #expect(!output.exists)
     }
 
     // MARK: - Helpers
@@ -414,15 +385,7 @@ final class VideoEditRendererTests {
         let session = try #require(
             AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough)
         )
-        session.outputURL = output
-        session.outputFileType = .mov
-
-        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            session.exportAsynchronously { c.resume() }
-        }
-        guard session.status == .completed else {
-            throw VideoEditError.exportFailed(output, underlying: session.error)
-        }
+        try await session.export(to: output, as: .mov)
         return output
     }
 }

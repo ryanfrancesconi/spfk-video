@@ -20,14 +20,12 @@ enum VideoExport {
     /// Runs `session` into `url`. Throws `CancellationError` when the session or the enclosing task
     /// was cancelled, and otherwise the session's own error.
     ///
-    /// `legacy` takes the pre-macOS 15 path, where `export(to:as:)` is unavailable. Runs on the caller's
-    /// actor, which may hold the session. `progress` is called with the session's fraction, 0...1, at once
-    /// and then every 200 ms until the export returns.
+    /// Runs on the caller's actor, which may hold the session. `progress` is called with the session's
+    /// fraction, 0...1, at once and then every 200 ms until the export returns.
     static func run(
         _ session: AVAssetExportSession,
         to url: URL,
         as fileType: AVFileType,
-        legacy: Bool,
         progress: (@Sendable (Double) async -> Void)? = nil,
         isolation: isolated (any Actor)? = #isolation
     ) async throws {
@@ -43,12 +41,8 @@ enum VideoExport {
         }
 
         do {
-            if #available(macOS 15, iOS 18, *), !legacy {
-                // Takes the destination directly: `outputURL`/`outputFileType` must not also be set.
-                try await session.export(to: url, as: fileType)
-            } else {
-                try await runPreMacOS15(session, to: url, as: fileType)
-            }
+            // Takes the destination directly: `outputURL`/`outputFileType` must not also be set.
+            try await session.export(to: url, as: fileType)
         } catch let error as AVError where error.code == .operationCancelled {
             await stop(poller)
             throw CancellationError()
@@ -60,43 +54,14 @@ enum VideoExport {
         await stop(poller)
     }
 
-    /// Awaited so that no report arrives after ``run(_:to:as:legacy:progress:isolation:)`` returns.
+    /// Awaited so that no report arrives after ``run(_:to:as:progress:isolation:)`` returns.
     private static func stop(_ poller: Task<Void, Never>?) async {
         poller?.cancel()
         await poller?.value
     }
 
-    /// Deletes cleanly along with its call site once the deployment target reaches macOS 15.
-    private static func runPreMacOS15(
-        _ session: AVAssetExportSession,
-        to url: URL,
-        as fileType: AVFileType,
-        isolation: isolated (any Actor)? = #isolation
-    ) async throws {
-        session.outputURL = url
-        session.outputFileType = fileType
-
-        let cancel = SharedSession(session: session)
-
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                session.exportAsynchronously { continuation.resume() }
-            }
-        } onCancel: {
-            cancel.session.cancelExport()
-        }
-
-        switch session.status {
-        case .completed:
-            return
-        case .cancelled:
-            throw CancellationError()
-        default:
-            throw session.error ?? CocoaError(.fileWriteUnknown)
-        }
-    }
-
-    /// `cancelExport()` and `progress` may be called from any thread.
+    /// `progress` is read from the poller while the export runs. `states(updateInterval:)` is not a
+    /// substitute: its iterator can trap on a `status` check while the export is ending.
     private final class SharedSession: @unchecked Sendable {
         let session: AVAssetExportSession
 

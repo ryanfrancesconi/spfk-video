@@ -16,9 +16,6 @@ public struct VideoFormatConverter: Sendable {
     /// clips to HEVC 1080p, 1.1 s a clip one at a time, 0.9 s two at a time and 0.84 s four at a time.
     public static let preferredBatchSize = 2
 
-    /// Forces the pre-macOS 15 export path. See ``VideoEditRenderer``.
-    var usesLegacyExportPath = !OSVersion.macOS15.isAvailable
-
     public init(source: VideoConversionSource) {
         self.source = source
     }
@@ -77,7 +74,6 @@ public struct VideoFormatConverter: Sendable {
                 session,
                 to: written,
                 as: source.options.container.fileType,
-                legacy: usesLegacyExportPath,
                 progress: progress
             )
         } catch is CancellationError {

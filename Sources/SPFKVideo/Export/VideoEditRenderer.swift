@@ -60,14 +60,6 @@ public actor VideoEditRenderer {
 
     private var session: AVAssetExportSession?
 
-    /// Forces the pre-macOS 15 export path regardless of the running OS.
-    ///
-    /// `#available(macOS 15, *)` is true on every current development and CI machine, so without
-    /// this the branch macOS 13/14 users run would ship having never executed anywhere. Defaults
-    /// from ``OSVersion/macOS15``, so simulating an older system reaches this path app-wide;
-    /// tests set it per instance, which keeps them independent of that global. Not public.
-    var usesLegacyExportPath = !OSVersion.macOS15.isAvailable
-
     public init(
         sourceURL: URL,
         trim: TrimDescription,
@@ -140,7 +132,7 @@ public actor VideoEditRenderer {
 
         do {
             try await VideoExport.run(
-                session, to: outputURL, as: outputFileType, legacy: usesLegacyExportPath, progress: progress
+                session, to: outputURL, as: outputFileType, progress: progress
             )
         } catch {
             // A failed or cancelled export can still leave a partial file behind, and the
@@ -158,11 +150,6 @@ public actor VideoEditRenderer {
         }
 
         return outputURL
-    }
-
-    /// Tests only - see ``usesLegacyExportPath``.
-    func setUsesLegacyExportPath(_ value: Bool) {
-        usesLegacyExportPath = value
     }
 
     // MARK: - Private

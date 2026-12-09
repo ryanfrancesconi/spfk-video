@@ -89,13 +89,11 @@ final class VideoOrientationTests {
 
     // MARK: - Render
 
-    @Test(arguments: [false, true])
-    func aTrimAndAnOrientationRenderTogether(usesLegacyExportPath: Bool) async throws {
+    @Test func aTrimAndAnOrientationRenderTogether() async throws {
         let source = TestBundleResources.shared.orientation_pattern_mov
         let output = folder.appending(component: "\(UUID().uuidString).mov", directoryHint: .notDirectory)
 
         let renderer = VideoEditRenderer(sourceURL: source, trim: TrimDescription(inPoint: 0.5, outPoint: 1.5), orientation: .left, outputURL: output)
-        await renderer.setUsesLegacyExportPath(usesLegacyExportPath)
         try await renderer.render()
 
         let duration = try await AVURLAsset(url: output).load(.duration).seconds

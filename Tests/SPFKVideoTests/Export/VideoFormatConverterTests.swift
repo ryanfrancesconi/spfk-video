@@ -36,15 +36,11 @@ struct VideoFormatConverterTests {
         return try #require(tracks.first)
     }
 
-    @Test(arguments: [false, true])
-    func h264At720pScalesDownToFitAndNeverUp(usesLegacyExportPath: Bool) async throws {
+    @Test func h264At720pScalesDownToFitAndNeverUp() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
 
         let input = TestBundleResources.shared.sample_mov
-        var converter = VideoFormatConverter(source: source(input, .h264_720p, .mp4))
-        converter.usesLegacyExportPath = usesLegacyExportPath
-
-        let result = try await converter.convert()
+        let result = try await VideoFormatConverter(source: source(input, .h264_720p, .mp4)).convert()
 
         let sourceSize = try await Self.videoTrack(of: input).load(.naturalSize)
         let outputSize = try await Self.videoTrack(of: result.output).load(.naturalSize)
