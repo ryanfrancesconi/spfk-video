@@ -43,16 +43,15 @@ public struct VideoFrameFilter: Sendable {
 
         // The completion-handler form takes the asset synchronously, so it never leaves the caller's
         // isolation.
-        let built = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<UncheckedComposition, any Error>) in
+        let composition = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<AVMutableVideoComposition, any Error>) in
             AVMutableVideoComposition.videoComposition(with: asset, applyingCIFiltersWithHandler: handler) { composition, error in
                 if let composition {
-                    continuation.resume(returning: UncheckedComposition(composition: composition))
+                    continuation.resume(returning: composition)
                 } else {
                     continuation.resume(throwing: error ?? CocoaError(.featureUnsupported))
                 }
             }
         }
-        let composition = built.composition
 
         if scale < 1 {
             composition.renderSize = CGSize(
@@ -63,9 +62,4 @@ public struct VideoFrameFilter: Sendable {
 
         return composition
     }
-}
-
-/// Carries a freshly built composition out of its completion handler; nothing else holds it.
-private struct UncheckedComposition: @unchecked Sendable {
-    let composition: AVMutableVideoComposition
 }
