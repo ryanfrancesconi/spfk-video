@@ -10,18 +10,18 @@ extension AVAsset {
     /// The first timecode track's first sample, at `frameRate`, or at the rate the asset states
     /// when nil. Nil when the asset has no timecode track.
     ///
-    /// The sample read blocks, so it runs on a thread of its own: on the cooperative pool, as many
-    /// concurrent reads as the pool has threads leave nothing to finish them, and the process stops.
-    func startTimecodeReadingOffPool(at frameRate: TimecodeFrameRate?) async throws -> Timecode? {
+    /// The sample read blocks its thread, so it takes a shared blocking-call slot: unadmitted, as many
+    /// concurrent reads as the cooperative pool has threads leave nothing to finish them.
+    func admittedStartTimecode(at frameRate: TimecodeFrameRate?) async throws -> Timecode? {
         let rate: TimecodeFrameRate = if let frameRate { frameRate } else { try await timecodeFrameRate() }
 
-        // Not Sendable, but immutable once loaded, and the other thread only reads them.
+        // Not Sendable, but immutable once loaded, and the admitted read only reads them.
         nonisolated(unsafe) let asset = self
 
         for track in try await loadTracks(withMediaType: .timecode) {
             nonisolated(unsafe) let track = track
 
-            if let sample = try await BlockingCallAdmission.ownThread.admit({ try TimecodeSample.first(in: track, of: asset) }) {
+            if let sample = try await BlockingCallAdmission.limited.admit({ try TimecodeSample.first(in: track, of: asset) }) {
                 return try sample.timecode(at: rate)
             }
         }

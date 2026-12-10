@@ -28,8 +28,8 @@ seek helpers) is `@MainActor`; the frame cache and `VideoEditRenderer` are actor
 and options are Sendable values. `VideoFormatConverter.convert` runs off the caller's actor.
 Cancelling the calling task stops an export, and no progress is reported after it returns; the
 `progress` closure is called from a polling task, not on the caller's actor. Reading a start
-timecode blocks on an `AVAssetReader`, so it runs on a thread of its own through
-`BlockingCallAdmission` rather than on the cooperative pool.
+timecode blocks on an `AVAssetReader`, so it is admitted through `BlockingCallAdmission`, sharing
+the process-wide bound on blocking calls.
 
 ## Notes
 
