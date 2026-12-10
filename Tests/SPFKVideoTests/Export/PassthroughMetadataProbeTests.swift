@@ -95,24 +95,12 @@ final class PassthroughMetadataProbeTests {
         let session = try #require(
             AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPresetPassthrough)
         )
-        session.outputURL = output
-        session.outputFileType = .mov
         session.timeRange = CMTimeRange(
             start: CMTime(seconds: start, preferredTimescale: 600),
             end: CMTime(seconds: end, preferredTimescale: 600)
         )
 
-        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            session.exportAsynchronously { c.resume() }
-        }
-
-        guard session.status == .completed else {
-            throw NSError(
-                domain: "PassthroughMetadataProbeTests",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: session.error?.localizedDescription ?? "export failed"]
-            )
-        }
+        try await session.export(to: output, as: .mov)
         return output
     }
 
