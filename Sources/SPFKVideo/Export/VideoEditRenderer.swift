@@ -51,15 +51,6 @@ public actor VideoEditRenderer {
     /// The destination URL for the rendered output. Must not already exist.
     public let outputURL: URL
 
-    /// Fraction of the export completed, 0...1. Readable while ``render()`` is in flight so a
-    /// caller can drive a progress indicator; a passthrough export of a large file is fast but
-    /// not instant.
-    public var progress: Double {
-        session.map { Double($0.progress) } ?? 0
-    }
-
-    private var session: AVAssetExportSession?
-
     public init(
         sourceURL: URL,
         trim: TrimDescription,
@@ -126,9 +117,6 @@ public actor VideoEditRenderer {
         }
 
         session.timeRange = timeRange
-
-        self.session = session
-        defer { self.session = nil }
 
         do {
             try await VideoExport.run(
