@@ -104,16 +104,7 @@ public enum VideoFrameExtractor {
 
         let duration = try await videoTrackDuration(of: asset, url: url)
 
-        let generator = AVAssetImageGenerator(asset: asset)
-        generator.appliesPreferredTrackTransform = true
-
-        if let maximumSize {
-            generator.maximumSize = maximumSize
-        }
-
-        let toleranceCMTime = CMTime(seconds: tolerance, preferredTimescale: 600)
-        generator.requestedTimeToleranceBefore = toleranceCMTime
-        generator.requestedTimeToleranceAfter = toleranceCMTime
+        let generator = makeGenerator(for: asset, maximumSize: maximumSize, tolerance: tolerance)
 
         // A timestamp at or beyond the video track's own duration (e.g. sampled against a
         // sibling audio track whose duration doesn't exactly match) fails extraction outright
@@ -156,5 +147,23 @@ public enum VideoFrameExtractor {
         }
 
         return results
+    }
+
+    static func makeGenerator(
+        for asset: AVAsset,
+        maximumSize: CGSize?,
+        tolerance: TimeInterval
+    ) -> AVAssetImageGenerator {
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+
+        if let maximumSize {
+            generator.maximumSize = maximumSize
+        }
+
+        let toleranceCMTime = CMTime(seconds: tolerance, preferredTimescale: 600)
+        generator.requestedTimeToleranceBefore = toleranceCMTime
+        generator.requestedTimeToleranceAfter = toleranceCMTime
+        return generator
     }
 }

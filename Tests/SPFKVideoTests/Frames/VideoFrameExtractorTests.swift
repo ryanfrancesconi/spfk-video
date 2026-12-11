@@ -135,34 +135,19 @@ struct VideoFrameExtractorTests {
         #expect(abs(duration - 5.0) < 0.1)
     }
 
-    // MARK: - Tolerance behavior
+    // MARK: - Tolerance
 
-    /// Verifies the tolerance wiring is actually applied and not just configured silently.
-    /// Wide tolerance should never be meaningfully slower than zero tolerance - in practice
-    /// it is faster when the video has sparse keyframes, since the generator can reuse
-    /// already-decoded I-frames instead of seeking to exact positions.
-    @Test("Wide tolerance is no slower than zero tolerance", .tags(.development, .slow))
-    func wideToleranceIsNoSlowerThanZeroTolerance() async throws {
-        let videoURL = try await VideoTestFixture.makeTestVideo(duration: 20.0)
+    @Test(arguments: [0.0, VideoFrameExtractor.defaultTolerance])
+    func generatorTakesRequestedTolerance(tolerance: TimeInterval) async throws {
+        let videoURL = try await VideoTestFixture.makeTestVideo(duration: 1.0)
         defer { try? FileManager.default.removeItem(at: videoURL) }
 
-        let timestamps = stride(from: 0.0, through: 18.0, by: 2.0).map { $0 }
-
-        // Run zero-tolerance first to avoid warm-cache advantage for the wide-tolerance pass.
-        let zeroBenchmark = Benchmark(label: "zero-tolerance extraction")
-        _ = try await VideoFrameExtractor.frames(from: videoURL, at: timestamps, tolerance: 0.0)
-        let zeroDuration = zeroBenchmark.stop()
-
-        let wideBenchmark = Benchmark(label: "wide-tolerance extraction")
-        _ = try await VideoFrameExtractor.frames(
-            from: videoURL,
-            at: timestamps,
-            tolerance: VideoFrameExtractor.defaultTolerance
+        let generator = VideoFrameExtractor.makeGenerator(
+            for: AVURLAsset(url: videoURL), maximumSize: nil, tolerance: tolerance
         )
-        let wideDuration = wideBenchmark.stop()
+        let expected = CMTime(seconds: tolerance, preferredTimescale: 600)
 
-        // Wide tolerance must not take more than 1.5x what zero tolerance took.
-        // A ratio above this indicates the tolerance setting is not being applied.
-        #expect(wideDuration <= zeroDuration * 1.5)
+        #expect(generator.requestedTimeToleranceBefore == expected)
+        #expect(generator.requestedTimeToleranceAfter == expected)
     }
 }
