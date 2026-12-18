@@ -3,6 +3,7 @@
 import AVFoundation
 import Foundation
 import SPFKBase
+import SPFKVisualBase
 
 /// What ``VideoEditRenderer`` and ``VideoFormatConverter`` share about running an `AVAssetExportSession`:
 /// the two export paths, the trim's time range, and the check that the output kept its tracks.

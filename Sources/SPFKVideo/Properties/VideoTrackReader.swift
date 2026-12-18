@@ -4,6 +4,7 @@ import AVFoundation
 import CoreMedia
 import Foundation
 import SPFKBase
+import SPFKVisualBase
 import SwiftTimecode
 
 /// AVFoundation-based reader for video-technical and QuickTime user-data properties.

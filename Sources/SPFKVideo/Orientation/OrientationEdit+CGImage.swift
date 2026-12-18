@@ -3,6 +3,7 @@
 import CoreGraphics
 import Foundation
 import SPFKBase
+import SPFKVisualBase
 
 extension OrientationEdit {
     /// A copy of `image` with this edit performed, or `image` itself for no edit. `nil` when no

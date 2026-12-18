@@ -3,6 +3,7 @@
 import Foundation
 import SPFKBase
 import SPFKFileSystem
+import SPFKVisualBase
 
 /// One file's conversion: where ``VideoFormatConverter`` reads, where it writes, and how.
 public struct VideoConversionSource: Sendable {

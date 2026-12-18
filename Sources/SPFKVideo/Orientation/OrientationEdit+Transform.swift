@@ -3,6 +3,7 @@
 import CoreGraphics
 import Foundation
 import SPFKBase
+import SPFKVisualBase
 
 extension OrientationEdit {
     /// This edit as a transform in display coordinates (y down, origin top left), for a picture

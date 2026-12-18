@@ -4,6 +4,7 @@ import AVFoundation
 import Foundation
 import SPFKBase
 import SPFKTesting
+import SPFKVisualBase
 import Testing
 
 @testable import SPFKVideo

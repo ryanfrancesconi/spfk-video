@@ -3,6 +3,7 @@
 import AVFoundation
 import Foundation
 import SPFKBase
+import SPFKVisualBase
 import UniformTypeIdentifiers
 
 /// Applies a ``TrimDescription`` and an `OrientationEdit` to a video file and writes the result to an

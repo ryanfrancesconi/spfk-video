@@ -5,6 +5,7 @@ import CoreMedia
 import CoreVideo
 import Foundation
 import SPFKBase
+import SPFKVisualBase
 
 extension ColorCodePoints {
     /// The color `description` is tagged with. Nil when it carries none of the three tags.

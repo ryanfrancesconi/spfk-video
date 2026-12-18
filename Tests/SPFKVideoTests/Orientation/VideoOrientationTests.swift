@@ -6,6 +6,7 @@ import Foundation
 import ImageIO
 import SPFKBase
 import SPFKTesting
+import SPFKVisualBase
 import Testing
 
 @testable import SPFKVideo
