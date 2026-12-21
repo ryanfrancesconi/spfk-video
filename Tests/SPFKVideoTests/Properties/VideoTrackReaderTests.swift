@@ -7,38 +7,6 @@ import Testing
 /// fixture needed, since these don't touch AVFoundation at all.
 @Suite
 struct VideoTrackReaderTests {
-    // MARK: - parseISO6709
-
-    @Test func parseISO6709ParsesPositiveLatitudeNegativeLongitude() {
-        let result = VideoTrackReader.parseISO6709("+37.3349-122.0090+000.000/")
-        #expect(result.latitude == 37.3349)
-        #expect(result.longitude == -122.0090)
-    }
-
-    @Test func parseISO6709ParsesNegativeLatitudePositiveLongitude() {
-        let result = VideoTrackReader.parseISO6709("-33.8688+151.2093/")
-        #expect(result.latitude == -33.8688)
-        #expect(result.longitude == 151.2093)
-    }
-
-    @Test func parseISO6709ParsesWithoutAltitude() {
-        let result = VideoTrackReader.parseISO6709("+45.3496-121.8368/")
-        #expect(result.latitude == 45.3496)
-        #expect(result.longitude == -121.8368)
-    }
-
-    @Test func parseISO6709ReturnsNilForMalformedString() {
-        let result = VideoTrackReader.parseISO6709("not a coordinate")
-        #expect(result.latitude == nil)
-        #expect(result.longitude == nil)
-    }
-
-    @Test func parseISO6709ReturnsNilForEmptyString() {
-        let result = VideoTrackReader.parseISO6709("")
-        #expect(result.latitude == nil)
-        #expect(result.longitude == nil)
-    }
-
     // MARK: - rotationDegrees
 
     @Test func rotationDegreesIdentityTransformIsZero() {

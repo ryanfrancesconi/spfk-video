@@ -95,6 +95,21 @@ public enum VideoFrameExtractor {
         maximumSize: CGSize? = nil,
         tolerance: TimeInterval = defaultTolerance
     ) async throws -> [TimeInterval: CGImage] {
+        try await extract(from: url, at: timestamps, maximumSize: maximumSize, tolerance: tolerance) {
+            CMTime(seconds: $0, preferredTimescale: 600)
+        }
+        .mapValues(\.image)
+    }
+
+    /// The images at `timestamps` and the times they were taken from, keyed by requested timestamp,
+    /// from one generator. `requestTime` turns a timestamp into the time asked of it.
+    static func extract(
+        from url: URL,
+        at timestamps: [TimeInterval],
+        maximumSize: CGSize?,
+        tolerance: TimeInterval,
+        requestTime: (TimeInterval) -> CMTime
+    ) async throws -> [TimeInterval: (image: CGImage, actualTime: CMTime)] {
         guard !timestamps.isEmpty else { return [:] }
 
         let asset = AVURLAsset(url: url)
@@ -111,7 +126,7 @@ public enum VideoFrameExtractor {
         // ("Cannot Open") rather than clamping to the nearest valid frame - drop it before ever
         // making the request instead of relying on the per-frame failure handling below.
         let validTimestamps = timestamps.filter {
-            CMTimeCompare(CMTime(seconds: $0, preferredTimescale: 600), duration) < 0
+            CMTimeCompare(requestTime($0), duration) < 0
         }
         guard !validTimestamps.isEmpty else {
             Log.error(
@@ -120,7 +135,7 @@ public enum VideoFrameExtractor {
             return [:]
         }
 
-        let cmTimes = validTimestamps.map { CMTime(seconds: $0, preferredTimescale: 600) }
+        let cmTimes = validTimestamps.map(requestTime)
 
         // Reverse lookup by CMTime so the returned dictionary keys are the original
         // TimeInterval values without floating-point conversion loss through CMTime.seconds.
@@ -129,16 +144,25 @@ public enum VideoFrameExtractor {
             uniquingKeysWith: { first, _ in first }
         )
 
-        var results = [TimeInterval: CGImage](minimumCapacity: validTimestamps.count)
+        var results = [TimeInterval: (image: CGImage, actualTime: CMTime)](minimumCapacity: validTimestamps.count)
 
         defer { generator.cancelAllCGImageGeneration() }
 
         for await result in generator.images(for: cmTimes) {
             switch result {
-            case let .success(requestedTime, image, _):
-                results[cmTimeToTimestamp[requestedTime] ?? requestedTime.seconds] = image
+            case let .success(requestedTime, image, actualTime):
+                results[cmTimeToTimestamp[requestedTime] ?? requestedTime.seconds] = (image, actualTime)
 
             case let .failure(requestedTime, error):
+                // At zero tolerance a generator fails a second request in a row for the same frame
+                // ("Cannot Decode"); a new one decodes it.
+                if tolerance == 0, !Task.isCancelled,
+                   let retried = try? await makeGenerator(for: asset, maximumSize: maximumSize, tolerance: tolerance)
+                       .image(at: requestedTime) {
+                    results[cmTimeToTimestamp[requestedTime] ?? requestedTime.seconds] = (retried.image, retried.actualTime)
+                    continue
+                }
+
                 // One unreadable frame (e.g. a corrupt GOP, a decoder resource conflict) shouldn't
                 // discard every other frame in the batch - skip it and keep collecting the rest.
                 let timestamp = cmTimeToTimestamp[requestedTime] ?? requestedTime.seconds

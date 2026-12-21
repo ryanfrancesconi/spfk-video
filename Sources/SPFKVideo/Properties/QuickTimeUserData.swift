@@ -40,3 +40,16 @@ public struct QuickTimeUserData: Hashable, Sendable, Codable {
         self.creationDate = creationDate
     }
 }
+
+extension QuickTimeUserData {
+    init(_ capture: VideoCaptureMetadata) {
+        self.init(
+            latitude: capture.latitude,
+            longitude: capture.longitude,
+            deviceMake: capture.make,
+            deviceModel: capture.model,
+            deviceSoftware: capture.software,
+            creationDate: capture.creationDate
+        )
+    }
+}

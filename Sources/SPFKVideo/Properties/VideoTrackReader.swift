@@ -40,7 +40,7 @@ public enum VideoTrackReader {
         let isPlayable = (try? await asset.load(.isPlayable)) ?? false
         let hasProtectedContent = (try? await asset.load(.hasProtectedContent)) ?? false
         let videoTrack = await readVideoTrack(asset: asset, url: url)
-        let quickTimeUserData = await readQuickTimeUserData(asset: asset, url: url)
+        let quickTimeUserData = await VideoCaptureMetadata.read(asset: asset, url: url).map(QuickTimeUserData.init)
         return (videoTrack, quickTimeUserData, isPlayable, hasProtectedContent)
     }
 
@@ -110,71 +110,12 @@ public enum VideoTrackReader {
         }
     }
 
-    /// Reads device/GPS/creation-date metadata, trying both QuickTime metadata keyspaces.
-    ///
-    /// A recent iPhone recording (iOS 26.5) stores this data under the modern `mdta` keyspace
-    /// (`.quickTimeMetadata`) and none under the legacy `udta` keyspace (`.quickTimeUserData`).
-    /// Older devices/software may still only populate the legacy keyspace, so both are queried and
-    /// merged; `.quickTimeMetadata` takes priority as the modern/common case, with
-    /// `.quickTimeUserData` filling in only fields still `nil`.
-    private static func readQuickTimeUserData(asset: AVAsset, url: URL) async -> QuickTimeUserData? {
-        var userData = QuickTimeUserData()
-
-        do {
-            for item in try await asset.loadMetadata(for: .quickTimeMetadata) {
-                switch item.identifier {
-                case .quickTimeMetadataMake:
-                    userData.deviceMake = try await item.load(.stringValue)
-                case .quickTimeMetadataModel:
-                    userData.deviceModel = try await item.load(.stringValue)
-                case .quickTimeMetadataSoftware:
-                    userData.deviceSoftware = try await item.load(.stringValue)
-                case .quickTimeMetadataCreationDate:
-                    userData.creationDate = try await item.load(.dateValue)
-                case .quickTimeMetadataLocationISO6709:
-                    if let iso6709 = try await item.load(.stringValue) {
-                        (userData.latitude, userData.longitude) = parseISO6709(iso6709)
-                    }
-                default:
-                    continue
-                }
-            }
-        } catch {
-            Log.error("Failed to read QuickTime mdta metadata for \(url.lastPathComponent)", error)
-        }
-
-        do {
-            for item in try await asset.loadMetadata(for: .quickTimeUserData) {
-                switch item.identifier {
-                case .quickTimeUserDataMake:
-                    if userData.deviceMake == nil { userData.deviceMake = try await item.load(.stringValue) }
-                case .quickTimeUserDataModel:
-                    if userData.deviceModel == nil { userData.deviceModel = try await item.load(.stringValue) }
-                case .quickTimeUserDataSoftware:
-                    if userData.deviceSoftware == nil { userData.deviceSoftware = try await item.load(.stringValue) }
-                case .quickTimeUserDataCreationDate:
-                    if userData.creationDate == nil { userData.creationDate = try await item.load(.dateValue) }
-                case .quickTimeUserDataLocationISO6709:
-                    if userData.latitude == nil, let iso6709 = try await item.load(.stringValue) {
-                        (userData.latitude, userData.longitude) = parseISO6709(iso6709)
-                    }
-                default:
-                    continue
-                }
-            }
-        } catch {
-            Log.error("Failed to read QuickTime udta user data for \(url.lastPathComponent)", error)
-        }
-
-        return userData == QuickTimeUserData() ? nil : userData
-    }
-
     /// Converts a `CMFormatDescription`'s four-character-code media subtype into its
     /// standard ASCII string form (e.g. "avc1", "hvc1").
     ///
-    /// Internal, not private: exposed to `@testable import` so `parseISO6709`/
-    /// `rotationDegrees(from:)`/this can be unit tested directly as pure functions,
-    /// without needing a real video file (unlike `read(from:)` itself).
+    /// Internal, not private: exposed to `@testable import` so this and
+    /// `rotationDegrees(from:)` can be unit tested directly as pure functions, without needing a
+    /// real video file (unlike `read(from:)` itself).
     static func fourCCString(_ fourCC: FourCharCode) -> String? {
         let value = fourCC
         let bytes: [UInt8] = [
@@ -217,26 +158,5 @@ public enum VideoTrackReader {
         var degrees = Int((radians * 180 / .pi).rounded())
         degrees = ((degrees % 360) + 360) % 360
         return (Int((Double(degrees) / 90).rounded()) * 90) % 360
-    }
-
-    /// Parses an ISO 6709 location string (e.g. "+37.3349-122.0090+000.000/") into
-    /// decimal-degree latitude/longitude. Format: signed latitude immediately followed by
-    /// signed longitude, no separator between them, optional altitude, terminated by "/".
-    static func parseISO6709(_ string: String) -> (latitude: Double?, longitude: Double?) {
-        // Match the leading two signed decimal numbers (latitude, then longitude).
-        let pattern = #"^([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)"#
-
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-            let match = regex.firstMatch(in: string, range: NSRange(string.startIndex..., in: string)),
-            match.numberOfRanges == 3,
-            let latRange = Range(match.range(at: 1), in: string),
-            let lonRange = Range(match.range(at: 2), in: string),
-            let latitude = Double(string[latRange]),
-            let longitude = Double(string[lonRange])
-        else {
-            return (nil, nil)
-        }
-
-        return (latitude, longitude)
     }
 }
