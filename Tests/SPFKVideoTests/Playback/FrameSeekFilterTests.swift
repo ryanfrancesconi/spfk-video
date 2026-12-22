@@ -36,6 +36,15 @@ final class FrameSeekFilterTests {
         #expect(filter.allows(1.0 + 1.0 / fps, fps: fps))
     }
 
+    /// Frame stepping asks for each frame's own start, and `7 / 24 * 24` is just under 7.
+    @Test(arguments: [24.0, 25, 30, 60, 24000.0 / 1001, 30000.0 / 1001])
+    func everyFramesStartPassesAfterTheFrameBefore(fps: Double) {
+        let filter = FrameSeekFilter()
+        let dropped = (0 ..< 1000).filter { !filter.allows(Double($0) * (1 / fps), fps: fps) }
+
+        #expect(dropped.isEmpty)
+    }
+
     /// Seeking away and back is two changes of picture, not one target repeated.
     @Test func returningToAnEarlierFramePasses() {
         let filter = FrameSeekFilter()

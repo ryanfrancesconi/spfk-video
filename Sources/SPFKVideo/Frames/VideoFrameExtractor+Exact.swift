@@ -35,7 +35,7 @@ extension VideoFrameExtractor {
             at: times,
             maximumSize: nil,
             tolerance: 0,
-            requestTime: exactRequestTime(for:)
+            requestTime: CMTime.showingFrame(at:)
         )
 
         try Task.checkCancellation()
@@ -45,10 +45,5 @@ extension VideoFrameExtractor {
                 ExtractedVideoFrame(requestedTime: time, actualTime: $0.actualTime.seconds, image: $0.image)
             }
         }
-    }
-
-    /// Never earlier than `seconds`: a time rounded down off a frame's start asks for the frame before.
-    private static func exactRequestTime(for seconds: TimeInterval) -> CMTime {
-        CMTime(seconds: seconds + 1e-6, preferredTimescale: 1_000_000_000)
     }
 }
