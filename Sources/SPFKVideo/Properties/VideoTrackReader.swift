@@ -7,6 +7,14 @@ import SPFKBase
 import SPFKVisualBase
 import SwiftTimecode
 
+extension AVURLAsset {
+    /// Whether AVFoundation can open the container at all. A Matroska, damaged or missing file
+    /// fails every property load, which is an answer rather than a failed read.
+    func canOpen() async -> Bool {
+        (try? await load(.isReadable)) != nil
+    }
+}
+
 /// AVFoundation-based reader for video-technical and QuickTime user-data properties.
 ///
 /// Best-effort: a failure on either read leaves that half of the result `nil` rather than
@@ -39,6 +47,8 @@ public enum VideoTrackReader {
         let asset = AVURLAsset(url: url)
         let isPlayable = (try? await asset.load(.isPlayable)) ?? false
         let hasProtectedContent = (try? await asset.load(.hasProtectedContent)) ?? false
+        guard await asset.canOpen() else { return (nil, nil, isPlayable, hasProtectedContent) }
+
         let videoTrack = await readVideoTrack(asset: asset, url: url)
         let quickTimeUserData = await VideoCaptureMetadata.read(asset: asset, url: url).map(QuickTimeUserData.init)
         return (videoTrack, quickTimeUserData, isPlayable, hasProtectedContent)

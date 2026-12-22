@@ -50,7 +50,10 @@ public struct VideoCaptureMetadata: Sendable, Equatable {
 extension VideoCaptureMetadata {
     /// `nil` when the file carries none of these fields, or AVFoundation cannot open it.
     public static func read(from url: URL) async -> VideoCaptureMetadata? {
-        await read(asset: AVURLAsset(url: url), url: url)
+        let asset = AVURLAsset(url: url)
+        guard await asset.canOpen() else { return nil }
+
+        return await read(asset: asset, url: url)
     }
 
     /// Tries both QuickTime metadata keyspaces.
