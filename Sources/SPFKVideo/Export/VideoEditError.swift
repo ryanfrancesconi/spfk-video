@@ -1,6 +1,7 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-video
 
 import Foundation
+import SPFKBase
 
 /// Errors thrown by ``VideoEditRenderer``.
 public enum VideoEditError: Error {
@@ -55,48 +56,53 @@ public enum VideoEditError: Error {
 // MARK: - LocalizedError
 
 extension VideoEditError: LocalizedError {
-    /// Mostly plain English, matching the messages `AudioEditRenderer` produces for the same class of
-    /// failure.
     public var errorDescription: String? {
         switch self {
         case let .outputExists(url):
-            "A file already exists at \(url.lastPathComponent)"
+            localized("A file already exists at \(url.lastPathComponent)")
 
         case let .unsupportedOutputContainer(pathExtension, alternatives):
             alternatives.isEmpty
-                ? "Video edits can't be written to .\(pathExtension) files"
-                : "Video edits can't be written to .\(pathExtension) files - try "
-                + alternatives.map { ".\($0)" }.joined(separator: ", ")
+                ? localized("Video edits can't be written to .\(pathExtension) files")
+                : localized("Video edits can't be written to .\(pathExtension) files - try \(alternatives.map { ".\($0)" }.joined(separator: ", "))")
 
         case let .trimOutOfRange(inPoint, outPoint, duration):
-            "Trim range \(inPoint)-\(outPoint)s is outside the file's \(duration)s duration"
+            localized("Trim range \(Self.seconds(inPoint))-\(Self.seconds(outPoint))s is outside the file's \(Self.seconds(duration))s duration")
 
         case let .exportUnavailable(url):
-            "Unable to prepare an export for \(url.lastPathComponent)"
+            localized("Unable to prepare an export for \(url.lastPathComponent)")
 
         case let .exportFailed(url, underlying):
-            "Failed to render \(url.lastPathComponent)" + (underlying.map { ": \($0.localizedDescription)" } ?? "")
+            if let underlying {
+                localized("Failed to render \(url.lastPathComponent): \(underlying.messageDetail)")
+            } else {
+                localized("Failed to render \(url.lastPathComponent)")
+            }
 
         case .cancelled:
-            "The render was cancelled"
+            localized("The render was cancelled")
 
         case let .tracksLost(url, missing):
-            "Rendering \(url.lastPathComponent) would have dropped its \(missing.joined(separator: " and ")) - the file was left unchanged"
+            localized("Rendering \(url.lastPathComponent) would have dropped its \(EssentialTrack.localizedNames(missing)) - the file was left unchanged")
 
         case let .tracksLostBySave(url, missing):
-            "Saving \(url.lastPathComponent) removed its \(missing.joined(separator: " and "))"
+            localized("Saving \(url.lastPathComponent) removed its \(EssentialTrack.localizedNames(missing))")
 
         case let .orientationNotWritten(url):
-            "Rendering \(url.lastPathComponent) did not keep its rotation or flip - the file was left unchanged"
+            localized("Rendering \(url.lastPathComponent) did not keep its rotation or flip - the file was left unchanged")
 
         case let .timecodeNotWritten(url, _):
             localized("The start timecode of \(url.lastPathComponent) could not be written, so the file was left unchanged")
 
         case let .cannotReencode(url):
-            "\(url.lastPathComponent) is ProRes RAW, which can't be re-encoded with adjustments"
+            localized("\(url.lastPathComponent) is ProRes RAW, which can't be re-encoded with adjustments")
 
         case let .multipleAudioTracks(url):
-            "\(url.lastPathComponent) has more than one audio track, which re-encoding with adjustments would mix into one"
+            localized("\(url.lastPathComponent) has more than one audio track, which re-encoding with adjustments would mix into one")
         }
+    }
+
+    private static func seconds(_ value: TimeInterval) -> String {
+        value.formatted(.number.precision(.fractionLength(0 ... 3)))
     }
 }

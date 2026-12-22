@@ -1,6 +1,7 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-video
 
 import Foundation
+import SPFKBase
 
 /// Why ``VideoFormatConverter`` left no output.
 public enum VideoConversionError: LocalizedError {
@@ -36,37 +37,36 @@ public enum VideoConversionError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case let .outputReplacesInput(url):
-            "Converting \(url.lastPathComponent) would replace it. Choose a different folder or format."
+            localized("Converting \(url.lastPathComponent) would replace it. Choose a different folder or format.")
 
         case let .outputExists(url):
-            "\(url.lastPathComponent) already exists."
+            localized("\(url.lastPathComponent) already exists.")
 
         case let .unreadable(url, _):
-            "This Mac can't open .\(url.pathExtension) videos."
+            localized("This Mac can't open .\(url.pathExtension) videos.")
 
         case .protectedContent:
-            "The video is copy-protected."
+            localized("The video is copy-protected.")
 
         case let .presetUnavailable(preset):
-            "\(preset.title) can't be used for this video."
+            localized("\(preset.title) can't be used for this video.")
 
         case let .unsupportedContainer(container, preset, alternatives):
             alternatives.isEmpty
-                ? "\(preset.title) can't be written to .\(container.pathExtension)."
-                : "\(preset.title) can't be written to .\(container.pathExtension) - try "
-                + alternatives.map { ".\($0)" }.joined(separator: ", ")
+                ? localized("\(preset.title) can't be written to .\(container.pathExtension).")
+                : localized("\(preset.title) can't be written to .\(container.pathExtension) - try \(alternatives.map { ".\($0)" }.joined(separator: ", "))")
 
         case let .exportFailed(_, underlying):
-            "The video could not be converted: \(underlying.localizedDescription)"
+            localized("The video could not be converted: \(underlying.messageDetail)")
 
         case let .tracksLost(_, missing):
-            "Converting would have dropped its \(missing.joined(separator: " and "))."
+            localized("Converting would have dropped its \(EssentialTrack.localizedNames(missing)).")
 
         case let .timecodeNotWritten(url, _):
             localized("The start timecode of \(url.lastPathComponent) could not be written, so it was not converted")
 
         case let .filterNeedsReencode(url):
-            "Passthrough can't apply the adjustments to \(url.lastPathComponent). Choose a preset that re-encodes."
+            localized("Passthrough can't apply the adjustments to \(url.lastPathComponent). Choose a preset that re-encodes.")
         }
     }
 }

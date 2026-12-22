@@ -12,8 +12,7 @@ public enum VideoFrameExtractionError: Error {
 }
 
 extension VideoFrameExtractionError: LocalizedError {
-    /// Plain English rather than a localized string, like the other error types here - the
-    /// user-facing wording lives in the UI layer.
+    /// Plain English rather than a localized string - the user-facing wording lives in the UI layer.
     public var errorDescription: String? {
         switch self {
         case let .assetNotPlayable(url):
