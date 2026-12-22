@@ -2,7 +2,11 @@
 
 import AVFoundation
 import CoreGraphics
+import CoreMedia
 import Foundation
+import Testing
+
+@testable import SPFKVideo
 
 // MARK: - Synthetic video fixture for tests
 
@@ -110,6 +114,34 @@ enum VideoTestFixture {
         }
 
         return url
+    }
+
+    /// Adds a 25 fps timecode track to the QuickTime movie at `url`, a sample for each (start, frame count).
+    static func addTimecode(_ samples: [(start: TimeInterval, count: UInt32)], to url: URL) async throws {
+        var description: CMFormatDescription?
+        CMTimeCodeFormatDescriptionCreate(
+            allocator: kCFAllocatorDefault, timeCodeFormatType: kCMTimeCodeFormatType_TimeCode32,
+            frameDuration: CMTime(value: 1, timescale: 25), frameQuanta: 25, flags: kCMTimeCodeFlag_24HourMax,
+            extensions: nil, formatDescriptionOut: &description
+        )
+
+        let format = try #require(description)
+        let movie = AVMutableMovie(url: url, options: nil)
+        movie.defaultMediaDataStorage = AVMediaDataStorage(url: url)
+
+        let track = try #require(movie.addMutableTrack(withMediaType: .timecode, copySettingsFrom: nil))
+        let duration = try await movie.load(.duration)
+        let starts = samples.map { CMTime(seconds: $0.start, preferredTimescale: 600) } + [duration]
+
+        for (index, sample) in samples.enumerated() {
+            let run = TimecodeRun(start: starts[index], value: .frames(sample.count), format: format)
+            let buffer = try VideoExport.sampleBuffer(for: run, duration: starts[index + 1] - starts[index])
+            try track.append(buffer, decodeTime: nil, presentationTime: nil)
+        }
+
+        let range = CMTimeRange(start: .zero, duration: duration)
+        try #require(track.insertMediaTimeRange(range, into: range))
+        try movie.writeHeader(to: url, fileType: .mov, options: .addMovieHeaderToDestination)
     }
 
     private static func fillPixelBuffer(

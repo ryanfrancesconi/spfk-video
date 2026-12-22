@@ -51,11 +51,16 @@ final class PassthroughMetadataProbeTests {
     }
 
     /// The renderer on both of its asset paths: `.up` reads an `AVURLAsset`, an orientation an
-    /// `AVMutableMovie`. A composition would drop all of this.
-    @Test(arguments: [OrientationEdit.up, .right])
-    func theRendererPreservesQuickTimeUserData(orientation: OrientationEdit) async throws {
+    /// `AVMutableMovie`. A composition would drop all of this. A source with timecode has its header
+    /// rewritten after the export.
+    @Test(arguments: [OrientationEdit.up, .right], [false, true])
+    func theRendererPreservesQuickTimeUserData(orientation: OrientationEdit, hasTimecode: Bool) async throws {
         let source = try await Self.makeTaggedVideo()
         defer { try? FileManager.default.removeItem(at: source) }
+
+        if hasTimecode {
+            try await VideoTestFixture.addTimecode([(0, 86400)], to: source)
+        }
 
         let before = try #require(await VideoTrackReader.read(from: source).quickTimeUserData)
 
@@ -68,6 +73,7 @@ final class PassthroughMetadataProbeTests {
 
         let after = try #require(await VideoTrackReader.read(from: output).quickTimeUserData)
         #expect(after == before)
+        #expect(try await AVURLAsset(url: output).loadTracks(withMediaType: .timecode).isEmpty == !hasTimecode)
     }
 
     /// A timecode track is not essential to ``VideoEditRenderer``'s track check, so this is the only

@@ -27,6 +27,9 @@ public enum VideoConversionError: LocalizedError {
     /// The export completed without audio or video the input had.
     case tracksLost(URL, missing: [String])
 
+    /// The export completed and its start timecode could not be written.
+    case timecodeNotWritten(URL, underlying: any Error)
+
     /// The source carries a frame filter, which Passthrough cannot render.
     case filterNeedsReencode(URL)
 
@@ -58,6 +61,9 @@ public enum VideoConversionError: LocalizedError {
 
         case let .tracksLost(_, missing):
             "Converting would have dropped its \(missing.joined(separator: " and "))."
+
+        case let .timecodeNotWritten(url, _):
+            localized("The start timecode of \(url.lastPathComponent) could not be written, so it was not converted")
 
         case let .filterNeedsReencode(url):
             "Passthrough can't apply the adjustments to \(url.lastPathComponent). Choose a preset that re-encodes."

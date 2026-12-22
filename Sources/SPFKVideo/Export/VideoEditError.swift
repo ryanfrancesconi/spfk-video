@@ -42,6 +42,9 @@ public enum VideoEditError: Error {
     /// The export completed and a video track's matrix in the output is not the one written.
     case orientationNotWritten(URL)
 
+    /// The export completed and its start timecode could not be written.
+    case timecodeNotWritten(URL, underlying: any Error)
+
     /// The video's codec has no preset to re-encode it with: ProRes RAW.
     case cannotReencode(URL)
 
@@ -52,9 +55,8 @@ public enum VideoEditError: Error {
 // MARK: - LocalizedError
 
 extension VideoEditError: LocalizedError {
-    /// Deliberately plain English rather than a localized string: this matches the messages
-    /// `AudioEditRenderer` produces for the same class of failure, and keeps the user-facing
-    /// wording with the UI layer, which is where the catalogs live.
+    /// Mostly plain English, matching the messages `AudioEditRenderer` produces for the same class of
+    /// failure.
     public var errorDescription: String? {
         switch self {
         case let .outputExists(url):
@@ -86,6 +88,9 @@ extension VideoEditError: LocalizedError {
 
         case let .orientationNotWritten(url):
             "Rendering \(url.lastPathComponent) did not keep its rotation or flip - the file was left unchanged"
+
+        case let .timecodeNotWritten(url, _):
+            localized("The start timecode of \(url.lastPathComponent) could not be written, so the file was left unchanged")
 
         case let .cannotReencode(url):
             "\(url.lastPathComponent) is ProRes RAW, which can't be re-encoded with adjustments"

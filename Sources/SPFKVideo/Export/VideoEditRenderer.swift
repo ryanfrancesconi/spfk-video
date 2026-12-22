@@ -22,10 +22,11 @@ import UniformTypeIdentifiers
 /// Anything honoring edit lists - all of AVFoundation, and ffmpeg by default - sees the exact
 /// trim; a tool that ignores them sees the lead-in. That is inherent to lossless trimming.
 ///
-/// Metadata needs no special handling: a passthrough export preserves the iTunes, QuickTime
-/// `udta` and QuickTime `mdta` keyspaces intact, including capture date, device and GPS. There is
-/// deliberately no metadata-copy pass here, unlike ``AudioEditRenderer`` which must re-copy
-/// everything through its converter. `PassthroughMetadataProbeTests` guards that assumption.
+/// A passthrough export preserves the iTunes, QuickTime `udta` and QuickTime `mdta` keyspaces
+/// intact, including capture date, device and GPS, so there is no metadata-copy pass here, unlike
+/// ``AudioEditRenderer`` which must re-copy everything through its converter.
+/// `PassthroughMetadataProbeTests` guards that assumption. The timecode track is the exception: it is
+/// written after the export, moved to the frame the trim starts on.
 ///
 /// An orientation is written as each video track's matrix, so it re-encodes nothing either. A render
 /// with no orientation reads the source as an `AVURLAsset`, and one with an orientation as an
@@ -130,6 +131,13 @@ public actor VideoEditRenderer {
             throw Self.renderError(from: error, sourceURL: sourceURL)
         }
 
+        do {
+            try await VideoExport.carryTimecode(from: sourceURL, to: outputURL, as: outputFileType, timeRange: timeRange)
+        } catch {
+            try? FileManager.default.removeItem(at: outputURL)
+            throw error is CancellationError ? .cancelled : VideoEditError.timecodeNotWritten(sourceURL, underlying: error)
+        }
+
         try await verifyTracksSurvived(from: asset, to: outputURL)
 
         if filter != nil {
@@ -195,9 +203,9 @@ public actor VideoEditRenderer {
 
     /// Which of audio and video came out with fewer tracks than went in.
     ///
-    /// Only those two are checked. Timecode, metadata and text tracks are routinely dropped by a
-    /// passthrough export - a GoPro's `tmcd` and `gpmd` do not survive one - and refusing those
-    /// renders would block ordinary edits to protect data the container was never going to keep.
+    /// Only those two are checked. Metadata and text tracks are routinely dropped by a passthrough
+    /// export - a GoPro's `gpmd` does not survive one - and refusing those renders would block ordinary
+    /// edits to protect data the container was never going to keep. Timecode is written separately.
     public static func missingEssentialTracks(
         source: [AVMediaType],
         output: [AVMediaType]

@@ -82,6 +82,19 @@ public struct VideoFormatConverter: Sendable {
             throw VideoConversionError.exportFailed(source.input, underlying: error)
         }
 
+        do {
+            try await VideoExport.carryTimecode(
+                from: source.input,
+                to: written,
+                as: source.options.container.fileType,
+                timeRange: session.timeRange
+            )
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw VideoConversionError.timecodeNotWritten(source.input, underlying: error)
+        }
+
         let missing = try await VideoExport.missingTracks(
             source: asset,
             sourceURL: source.input,

@@ -6,7 +6,8 @@ import SPFKBase
 import SPFKVisualBase
 
 /// What ``VideoEditRenderer`` and ``VideoFormatConverter`` share about running an `AVAssetExportSession`:
-/// the two export paths, the trim's time range, and the check that the output kept its tracks.
+/// the two export paths, the trim's time range, the timecode track, and the check that the output kept
+/// its tracks.
 enum VideoExport {
     /// How ``missingTracks(source:sourceURL:output:comparing:)`` counts.
     enum TrackComparison {

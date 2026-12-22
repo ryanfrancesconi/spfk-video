@@ -45,9 +45,9 @@ final class VideoEditRendererTests {
         #expect(missing == [.audio])
     }
 
-    /// Timecode, telemetry and text tracks are dropped by every passthrough export - a GoPro's
-    /// `tmcd` and `gpmd` do not survive one. Refusing those renders would block ordinary edits to
-    /// protect data the container was never going to keep.
+    /// Telemetry and text tracks are dropped by a passthrough export - a GoPro's `gpmd` does not survive
+    /// one. Refusing those renders would block ordinary edits to protect data the container was never
+    /// going to keep.
     @Test func droppingNonEssentialTracksIsAllowed() {
         let missing = VideoEditRenderer.missingEssentialTracks(
             source: [.video, .audio, .timecode, .metadata, .text],
