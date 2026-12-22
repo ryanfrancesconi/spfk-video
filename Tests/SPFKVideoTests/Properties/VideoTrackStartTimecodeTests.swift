@@ -26,6 +26,23 @@ final class VideoTrackStartTimecodeTests {
         #expect(start.components.frames == 1)
     }
 
+    /// A passthrough export keeps the source's sample and cuts it with an edit list, which is how files
+    /// trimmed elsewhere arrive.
+    @Test func addsTheEditListToTheStoredStart() async throws {
+        let output = FileManager.default.temporaryDirectory.appending(component: "\(UUID().uuidString).mov")
+        defer { try? FileManager.default.removeItem(at: output) }
+
+        let asset = AVURLAsset(url: TestBundleResources.shared.sample_timecode_offset_mov)
+        let session = try #require(AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough))
+        session.timeRange = CMTimeRange(
+            start: CMTime(seconds: 1, preferredTimescale: 600), end: CMTime(seconds: 2, preferredTimescale: 600)
+        )
+        try await session.export(to: output, as: .mov)
+
+        let properties = try #require(await VideoTrackReader.read(from: output).videoTrack)
+        #expect(properties.startTimecodeString == "01:00:01;00")
+    }
+
     /// A file whose timecode track reads zero is stating a start, not failing to state one - the
     /// resolver's precedence depends on telling those apart.
     @Test func readsZeroStartAsPresent() async throws {

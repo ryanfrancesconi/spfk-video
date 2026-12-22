@@ -34,7 +34,9 @@ public struct VideoTrackProperties: Hashable, Sendable, Codable {
     ///    row with the version it was read at, so rows that 5 settled without `isProtected` are
     ///    read again.
     /// 7: `isMirrored` added. A mirrored matrix read as a 180° turn before it.
-    public static let currentParserVersion = 7
+    /// 8: `startTimecodeString` includes the timecode track's edit list. A trimmed file read as its
+    ///    source's start before it.
+    public static let currentParserVersion = 8
 
     /// The schema version this value was populated at -- see `currentParserVersion`. Defaults
     /// to `nil` only when decoded from data that predates this field's existence; any value
@@ -73,8 +75,8 @@ public struct VideoTrackProperties: Hashable, Sendable, Codable {
     /// longer, which is common in phone video.
     public var duration: TimeInterval?
 
-    /// The `tmcd` track's start timecode, verbatim (e.g. `01:00:00;01`). `nil` for a container
-    /// with no timecode track.
+    /// The timecode of the first frame, from the `tmcd` track and its edit list (e.g. `01:00:00;01`).
+    /// `nil` for a container with no timecode track.
     ///
     /// Stored as its string form because `Timecode` is not `Codable` and this value is cached
     /// alongside the rest of this type. The frame separator carries the drop flag, so the string
