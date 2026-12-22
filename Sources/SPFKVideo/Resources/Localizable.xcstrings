@@ -2311,6 +2311,146 @@
         }
       }
     },
+    "The start timecode of %@ could not be written, so it was not converted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Start-Timecode von %@ konnte nicht geschrieben werden, daher wurde die Datei nicht konvertiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The start timecode of %@ could not be written, so it was not converted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo escribir el código de tiempo inicial de %@, por lo que el archivo no se convirtió"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code temporel de départ de %@ n’a pas pu être écrit, le fichier n’a donc pas été converti"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile scrivere il timecode iniziale di %@, quindi il file non è stato convertito"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の開始タイムコードを書き込めなかったため、ファイルは変換されませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 시작 타임코드를 쓸 수 없어 파일이 변환되지 않았습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De starttijdcode van %@ kon niet worden geschreven, dus het bestand is niet geconverteerd"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O código de tempo inicial de %@ não pôde ser gravado, portanto o arquivo não foi convertido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось записать начальный тайм-код %@, поэтому файл не был конвертирован"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法写入 %@ 的起始时间码，因此文件未转换"
+          }
+        }
+      }
+    },
+    "The start timecode of %@ could not be written, so the file was left unchanged" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Start-Timecode von %@ konnte nicht geschrieben werden, daher wurde die Datei unverändert gelassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The start timecode of %@ could not be written, so the file was left unchanged"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo escribir el código de tiempo inicial de %@, por lo que el archivo se dejó sin cambios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code temporel de départ de %@ n’a pas pu être écrit, le fichier n’a donc pas été modifié"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile scrivere il timecode iniziale di %@, quindi il file è stato lasciato invariato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の開始タイムコードを書き込めなかったため、ファイルは変更されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 시작 타임코드를 쓸 수 없어 파일을 변경하지 않았습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De starttijdcode van %@ kon niet worden geschreven, dus het bestand is ongewijzigd gelaten"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O código de tempo inicial de %@ não pôde ser gravado, portanto o arquivo foi mantido inalterado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось записать начальный тайм-код %@, поэтому файл оставлен без изменений"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法写入 %@ 的起始时间码，因此文件保持不变"
+          }
+        }
+      }
+    },
     "Transfer Characteristic" : {
       "localizations" : {
         "de" : {
