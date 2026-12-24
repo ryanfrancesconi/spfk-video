@@ -128,7 +128,14 @@ public final class VideoTransport {
         unload()
         self.url = url
 
-        let item = AVPlayerItem(url: url)
+        install(item: AVPlayerItem(url: url))
+        loadAudioTracks(for: url)
+    }
+
+    /// Makes `item` the player's, with its observers and the settings an item carries.
+    func install(item: AVPlayerItem) {
+        removeEndObserver()
+        item.videoComposition = videoComposition
         player.replaceCurrentItem(with: item)
 
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] _, _ in
@@ -141,7 +148,6 @@ public final class VideoTransport {
         }
 
         applyPlaybackEndTime()
-        loadAudioTracks(for: url)
 
         endObserver = NotificationCenter.default.addObserver(
             forName: AVPlayerItem.didPlayToEndTimeNotification,
@@ -156,10 +162,7 @@ public final class VideoTransport {
         player.pause()
         statusObservation = nil
 
-        if let endObserver {
-            NotificationCenter.default.removeObserver(endObserver)
-            self.endObserver = nil
-        }
+        removeEndObserver()
 
         videoComposition = nil
         player.replaceCurrentItem(with: nil)
@@ -171,6 +174,12 @@ public final class VideoTransport {
 
         // The selection itself survives, so loading a file that carries the same track restores it.
         availableAudioTracks = []
+    }
+
+    private func removeEndObserver() {
+        guard let endObserver else { return }
+        NotificationCenter.default.removeObserver(endObserver)
+        self.endObserver = nil
     }
 
     /// Re-renders the shown frame through ``videoComposition`` without seeking: a paused item redraws
