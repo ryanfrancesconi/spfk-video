@@ -8,7 +8,7 @@ import SPFKFileSystem
 /// Disk cache for extracted video frames, keyed by source video and requested timestamp.
 ///
 /// Layout: `<inDirectory>/Data/Video/<fileKey>/<timestampMs>_thumb.jpg` and
-/// `.../<timestampMs>_full.jpg` - one subdirectory per video (keyed by `url.sha256`), tier
+/// `.../<timestampMs>_full.jpg` - one subdirectory per video (keyed by `url.cacheKey`), tier
 /// distinguished by filename suffix. This mirrors `ImageDataStore`'s `_thumb`/`_full`
 /// convention combined with a per-source-file subdirectory, the right shape for
 /// many-frames-per-file data (as opposed to `BookmarkDataStore`'s 256-shard hash-prefix
@@ -67,7 +67,7 @@ public actor VideoFrameDataStore {
 
 extension VideoFrameDataStore {
     public func insert(_ tier: VideoFrameTier, cgImage: CGImage, timestamp: TimeInterval, for url: URL) throws {
-        let fileKey = url.sha256
+        let fileKey = url.cacheKey
         try ensureFileDirectory(for: fileKey)
 
         let data = try VideoFrameCodec.jpegData(from: cgImage)
@@ -77,14 +77,14 @@ extension VideoFrameDataStore {
 
     /// Returns the cached frame for the given video, tier, and timestamp, or nil if not cached.
     public func fetch(_ tier: VideoFrameTier, timestamp: TimeInterval, for url: URL) -> CGImage? {
-        let destURL = frameURL(tier, timestamp: timestamp, fileKey: url.sha256)
+        let destURL = frameURL(tier, timestamp: timestamp, fileKey: url.cacheKey)
         guard let data = try? Data(contentsOf: destURL) else { return nil }
         return try? VideoFrameCodec.cgImage(from: data)
     }
 
     /// Returns true if a frame exists for the given video, tier, and timestamp (does not load it).
     public func exists(_ tier: VideoFrameTier, timestamp: TimeInterval, for url: URL) -> Bool {
-        FileManager.default.fileExists(atPath: frameURL(tier, timestamp: timestamp, fileKey: url.sha256).path)
+        FileManager.default.fileExists(atPath: frameURL(tier, timestamp: timestamp, fileKey: url.cacheKey).path)
     }
 
     /// Removes every cached frame (both tiers, all timestamps) for the given video.
@@ -94,7 +94,7 @@ extension VideoFrameDataStore {
     /// check, so the cache would otherwise keep serving the previous edit's timeline.
     /// `prune(activeURLs:)`/`prune(activeKeys:)` handle bulk eviction instead.
     public func delete(url: URL) {
-        try? FileManager.default.removeItem(at: fileDirectory(for: url.sha256))
+        try? FileManager.default.removeItem(at: fileDirectory(for: url.cacheKey))
     }
 
     /// Moves every cached frame for `oldURL` to `newURL`, for a file that moved without its content
@@ -103,8 +103,8 @@ extension VideoFrameDataStore {
     /// **Only call this for a file verified to hold the same video**: frames carry no freshness
     /// check, so a wrong rekey serves another file's timeline.
     public func rekey(from oldURL: URL, to newURL: URL) throws {
-        let oldDirectory = fileDirectory(for: oldURL.sha256)
-        let newDirectory = fileDirectory(for: newURL.sha256)
+        let oldDirectory = fileDirectory(for: oldURL.cacheKey)
+        let newDirectory = fileDirectory(for: newURL.cacheKey)
         let fm = FileManager.default
 
         guard oldDirectory != newDirectory, fm.fileExists(atPath: oldDirectory.path) else { return }
@@ -121,7 +121,7 @@ extension VideoFrameDataStore {
     /// Each removal deletes the video's whole subdirectory in one operation, not a per-frame scan.
     @discardableResult
     public func prune(activeURLs: Set<URL>) -> Int {
-        prune(activeKeys: Set(activeURLs.map(\.sha256)))
+        prune(activeKeys: Set(activeURLs.map(\.cacheKey)))
     }
 
     @discardableResult

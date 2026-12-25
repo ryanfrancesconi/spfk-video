@@ -188,7 +188,7 @@ final class VideoFrameDataStoreTests: BinTestCase {
 
         try await store.insert(.thumbnail, cgImage: syntheticImage(), timestamp: 1.0, for: orphanedURL)
 
-        let videoDir = store.directoryURL.appendingPathComponent(orphanedURL.sha256)
+        let videoDir = store.directoryURL.appendingPathComponent(orphanedURL.cacheKey)
         let fm = FileManager.default
         try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: videoDir.path)
         defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: videoDir.path) }
