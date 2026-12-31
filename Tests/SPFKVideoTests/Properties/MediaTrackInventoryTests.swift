@@ -61,6 +61,21 @@ struct MediaTrackInventoryTests {
         #expect(inventory.lostTracks(after: inventory, url: url) == nil)
     }
 
+    /// `AVAudioFile` can keep a QuickTime movie open after closing it, whatever its name.
+    @Test(arguments: ["mov", "mp4"])
+    func readingAQuickTimeMovieLeavesNoFileOpen(pathExtension: String) async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("inventory-\(UUID().uuidString)")
+            .appendingPathExtension(pathExtension)
+        try FileManager.default.copyItem(at: TestBundleResources.shared.sample_mov, to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let inventory = await MediaTrackInventory.read(at: url)
+
+        #expect(inventory.audioFrames > 0)
+        try await waitUntil("the movie is closed") { OpenFileDescriptors.suffixesHeld(for: url).isEmpty }
+    }
+
     @Test func theMessageSaysTheFileWasChanged() throws {
         let error = VideoEditError.tracksLostBySave(URL(fileURLWithPath: "/tmp/clip.mov"), missing: ["audio"])
         let message = try #require(error.errorDescription)

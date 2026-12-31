@@ -63,15 +63,20 @@ extension AudioTrackReader {
             return nil
         }
 
+        // HE-AAC declares its core layer, at half the rate it decodes to.
+        let decoded = CMAudioFormatDescriptionGetRichestDecodableFormat(description)?.pointee.mASBD ?? asbd
+        let sampleRate = decoded.mSampleRate > 0 ? decoded.mSampleRate : asbd.mSampleRate
+
+        // Rounded to whole frames: the movie's timescale is often coarser than one.
         let seconds = CMTimeGetSeconds((try? await track.load(.timeRange).duration) ?? .zero)
-        let duration = seconds.isFinite && seconds > 0 ? seconds : 0
+        let frameCount = seconds.isFinite && seconds > 0 ? (seconds * sampleRate).rounded() : 0
 
         return AudioTrackFormat(
-            channelCount: AVAudioChannelCount(asbd.mChannelsPerFrame),
-            sampleRate: asbd.mSampleRate,
+            channelCount: AVAudioChannelCount(max(decoded.mChannelsPerFrame, asbd.mChannelsPerFrame)),
+            sampleRate: sampleRate,
             bitsPerChannel: asbd.mBitsPerChannel > 0 ? Int(asbd.mBitsPerChannel) : nil,
-            frameCount: AVAudioFramePosition(duration * asbd.mSampleRate),
-            duration: duration
+            frameCount: AVAudioFramePosition(frameCount),
+            duration: frameCount / sampleRate
         )
     }
 }

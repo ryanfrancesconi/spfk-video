@@ -60,4 +60,34 @@ struct AudioTrackReaderTests {
 
         #expect(tracks.isEmpty)
     }
+
+    /// An MP4 keeps its `AVAudioFile` read, the second opinion `MediaTrackInventory` relies on.
+    @Test func onlyAQuickTimeMovieHasAQuickTimeFormat() async {
+        #expect(await AudioTrackReader.quickTimeFormat(of: TestBundleResources.shared.sample_mov) != nil)
+        #expect(await AudioTrackReader.quickTimeFormat(of: TestBundleResources.shared.tabla_mp4) == nil)
+    }
+
+    /// HE-AAC states half its decoded rate in the track's first format.
+    @Test func highEfficiencyAACReportsItsDecodedRate() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("he-\(UUID().uuidString).m4a")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let sampleRate = 48000.0
+        do {
+            let file = try AVAudioFile(forWriting: url, settings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC_HE,
+                AVSampleRateKey: sampleRate,
+                AVNumberOfChannelsKey: 2,
+                AVEncoderBitRateKey: 48000,
+            ])
+            let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 48000))
+            buffer.frameLength = buffer.frameCapacity
+            try file.write(from: buffer)
+        }
+
+        let format = try #require(await AudioTrackReader.format(of: url))
+
+        #expect(format.sampleRate == sampleRate)
+        #expect(try format.frameCount == AVAudioFile(forReading: url).length)
+    }
 }
